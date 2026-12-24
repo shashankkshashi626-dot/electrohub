@@ -17,7 +17,17 @@ function s3() {
   const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION } = process.env;
   if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) return null;
   const client = new AwsClient({ accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY, region: S3_REGION ?? "auto", service: "s3" });
-  return { client, url: (key: string) => `${S3_ENDPOINT.replace(/\/$/, "")}/${S3_BUCKET}/${key}` };
+  /** The body goes to fetch as it is. Inside Next.js a signed Request turns into a stream without a length, and storage providers refuse those with status 501. */
+  return async (method: "GET" | "PUT" | "DELETE", key: string, body?: Uint8Array<ArrayBuffer>, mime?: string) => {
+    const url = `${S3_ENDPOINT.replace(/\/$/, "")}/${S3_BUCKET}/${key}`;
+    for (let attempt = 1; ; attempt++) {
+      const { headers } = await client.sign(url, { method, body, headers: mime ? { "Content-Type": mime } : undefined });
+      const res = await fetch(url, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(20_000) }).catch((e: Error) => e);
+      if (!(res instanceof Error) && (res.status < 500 || attempt === 3)) return res;
+      if (res instanceof Error && attempt === 3) throw res;
+      await new Promise((done) => setTimeout(done, 200 * attempt));
+    }
+  };
 }
 const localPath = (key: string) => {
   const path = join(root(), key);
@@ -27,20 +37,20 @@ const localPath = (key: string) => {
 async function put(key: string, body: Buffer, mime: string) {
   const remote = s3();
   if (!remote) { await mkdir(dirname(localPath(key)), { recursive: true }); await writeFile(localPath(key), body); return; }
-  const res = await remote.client.fetch(remote.url(key), { method: "PUT", body: new Uint8Array(body), headers: { "Content-Type": mime } });
+  const res = await remote("PUT", key, new Uint8Array(body), mime);
   if (!res.ok) throw new Error(`Storage upload failed with status ${res.status}`);
 }
 export async function getObject(key: string): Promise<Buffer | null> {
   if (!KEY.test(key)) return null;
   const remote = s3();
   if (!remote) return readFile(localPath(key)).catch(() => null);
-  const res = await remote.client.fetch(remote.url(key));
+  const res = await remote("GET", key);
   return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
 }
 export async function deleteObject(key: string) {
   const remote = s3();
   if (!remote) await rm(localPath(key), { force: true });
-  else await remote.client.fetch(remote.url(key), { method: "DELETE" });
+  else await remote("DELETE", key);
 }
 
 const MB = 1024 * 1024;

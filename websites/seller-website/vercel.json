@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/become-a-supplier",
+      "destination": "https://ohmnest.vercel.app/login?next=%2Fbecome-a-supplier",
+      "permanent": false
+    },
+    {
+      "source": "/((?!(?:seller|account|api|media|parts|to-shop|_next|_vercel)(?:/|$)|icon\\.svg).*)",
+      "destination": "https://ohmnest.vercel.app/login",
+      "permanent": false
+    }
+  ]
+}

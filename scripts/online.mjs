@@ -14,11 +14,9 @@ if (!existsSync(file)) {
 # 1. Neon: Connect > turn "Connection pooling" OFF > copy the address that starts with postgresql://
 NEON_URL=
 
-# 2. Cloudflare R2: a private bucket and an API token that can read and write objects in it
-S3_ENDPOINT=
+# 2. Neon: create a private bucket named ohmnest, then Connect > Storage > copy the lines that start with AWS_ and paste them here
+
 S3_BUCKET=ohmnest
-S3_ACCESS_KEY_ID=
-S3_SECRET_ACCESS_KEY=
 
 # 3. The three website addresses on Vercel, and the email for the owner login
 APP_URL=https://ohmnest.vercel.app
@@ -38,8 +36,11 @@ CRON_SECRET=${secret(32)}
 const stop = (message) => { console.error(message); process.exit(1); };
 loadEnv(".env.online");
 const env = process.env;
-const missing = ["NEON_URL", "S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "APP_URL", "ADMIN_URL", "SELLER_URL", "ADMIN_EMAIL", "APP_DB_PASSWORD", "APP_ENCRYPTION_KEY", "CRON_SECRET"].filter((k) => !env[k]);
-if (missing.length) stop(`Still blank in .env.online: ${missing.join(", ")}`);
+// Neon's names for the storage settings. Any other S3-compatible service can use the S3_ names directly.
+const storage = { S3_ENDPOINT: "AWS_ENDPOINT_URL_S3", S3_REGION: "AWS_REGION", S3_ACCESS_KEY_ID: "AWS_ACCESS_KEY_ID", S3_SECRET_ACCESS_KEY: "AWS_SECRET_ACCESS_KEY" };
+for (const [ours, neon] of Object.entries(storage)) env[ours] ||= env[neon] ?? "";
+const missing = ["NEON_URL", ...Object.keys(storage), "S3_BUCKET", "APP_URL", "ADMIN_URL", "SELLER_URL", "ADMIN_EMAIL", "APP_DB_PASSWORD", "APP_ENCRYPTION_KEY", "CRON_SECRET"].filter((k) => !env[k]);
+if (missing.length) stop(`Still blank in .env.online: ${missing.map((k) => storage[k] ?? k).join(", ")}`);
 if (!URL.canParse(env.NEON_URL) || !/^postgres(ql)?:$/.test(new URL(env.NEON_URL).protocol)) stop("NEON_URL must be the address that starts with postgresql://");
 
 // Setup uses the direct address. The website uses the pooled one, with a restricted login.
@@ -54,11 +55,13 @@ env.DATABASE_ADMIN_URL = owner.toString();
 env.DATABASE_URL = app.toString();
 
 console.log("Checking file storage...");
-const r2 = new AwsClient({ accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, region: "auto", service: "s3" });
+const files = new AwsClient({ accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, region: env.S3_REGION, service: "s3" });
 const object = `${env.S3_ENDPOINT.replace(/\/$/, "")}/${env.S3_BUCKET}/setup-check-${randomUUID()}`;
-const put = await r2.fetch(object, { method: "PUT", body: "ok" }).catch((e) => stop(`File storage could not be reached: ${e.message}`));
-if (!put.ok) stop(`File storage refused the test file (status ${put.status}). Check the S3_ lines in .env.online.`);
-await r2.fetch(object, { method: "DELETE" });
+const put = await files.fetch(object, { method: "PUT", body: "ok" }).catch((e) => stop(`File storage could not be reached: ${e.message}`));
+if (!put.ok) stop(`File storage refused the test file (status ${put.status}). ${put.status === 404 ? `Check that a bucket named ${env.S3_BUCKET} exists.` : "Check that the keys were copied whole and can read and write."}`);
+const back = await files.fetch(object);
+if ((await back.text()) !== "ok") stop(`File storage saved the test file but could not read it back (status ${back.status}). The keys need permission to read.`);
+await files.fetch(object, { method: "DELETE" });
 
 console.log("Setting up the database...");
 const { migrate } = await import("./migrate.mjs");
@@ -69,7 +72,7 @@ if (spawnSync(process.execPath, [join(root, "scripts/create-admin.mjs"), env.ADM
 
 // Google, Razorpay and email keys come from .env. The owner's database address is left out on purpose.
 loadEnv();
-const names = ["APP_URL", "ADMIN_URL", "SELLER_URL", "DATABASE_URL", "APP_ENCRYPTION_KEY", "CRON_SECRET", "S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
+const names = ["APP_URL", "ADMIN_URL", "SELLER_URL", "DATABASE_URL", "APP_ENCRYPTION_KEY", "CRON_SECRET", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
   "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "RAZORPAY_LIVE", "SMTP_URL", "MAIL_FROM"].filter((k) => env[k]);
-writeFileSync(join(root, ".env.vercel"), [...names.map((k) => `${k}=${/[\s#"]/.test(env[k]) ? `'${env[k]}'` : env[k]}`), "DATABASE_POOL_SIZE=3", "S3_REGION=auto", ""].join("\n"));
+writeFileSync(join(root, ".env.vercel"), [...names.map((k) => `${k}=${/[\s#"]/.test(env[k]) ? `'${env[k]}'` : env[k]}`), "DATABASE_POOL_SIZE=3", ""].join("\n"));
 console.log("Done. Copy everything in .env.vercel into Vercel > Environment Variables.");

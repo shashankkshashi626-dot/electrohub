@@ -56,6 +56,15 @@ function packageJson(w, used) {
     dependencies: pin(need), devDependencies: pin(types),
   }, null, 2) + "\n";
 }
+/** On Vercel, pages the seller website does not have open the live shop's login page. Applying to sell continues after the login. */
+const LIVE_SHOP = "https://ohmnest.vercel.app";
+const sellerRedirects = JSON.stringify({
+  $schema: "https://openapi.vercel.sh/vercel.json",
+  redirects: [
+    { source: "/become-a-supplier", destination: `${LIVE_SHOP}/login?next=%2Fbecome-a-supplier`, permanent: false },
+    { source: "/((?!(?:seller|account|api|media|parts|to-shop|_next|_vercel)(?:/|$)|icon\\.svg).*)", destination: `${LIVE_SHOP}/login`, permanent: false },
+  ],
+}, null, 2) + "\n";
 const notFound = (w) => `import Link from "next/link";
 
 export const metadata = { title: "Page not found" };
@@ -109,6 +118,7 @@ export function saveWebsites() {
     for (const f of ["next.config.ts", "tsconfig.json", ".gitignore"]) out.set(f, readFileSync(join(root, f)));
     out.set("package.json", Buffer.from(packageJson(w, packages)));
     out.set("README.md", Buffer.from(readme(w)));
+    if (w.site === "seller") out.set("vercel.json", Buffer.from(sellerRedirects));
     const dir = join(root, "websites", w.folder), list = join(dir, ".saved.json"), before = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
     const touched = [...new Set([...Object.keys(before), ...out.keys()])].filter((f) => {
       if (!existsSync(join(dir, f))) return false;

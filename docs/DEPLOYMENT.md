@@ -1,6 +1,6 @@
 # Deployment
 
-**Vercel, Neon and Cloudflare R2:** run `npm run online`, fill in the `.env.online` file it creates and run it again. It does steps 1 and 2 below and writes `.env.vercel` to paste into Vercel. `vercel.json` runs the scheduled job once a day, the most Vercel's free plan allows. That plan is for non-commercial use only.
+**Vercel and Neon (database and file storage):** run `npm run online`, fill in the `.env.online` file it creates and run it again. It does steps 1 and 2 below and writes `.env.vercel` to paste into Vercel. `vercel.json` runs the scheduled job once a day, the most Vercel's free plan allows. That plan is for non-commercial use only.
 
 ## 1. Database
 

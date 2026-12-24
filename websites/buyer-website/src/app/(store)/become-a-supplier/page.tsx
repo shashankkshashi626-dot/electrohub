@@ -20,7 +20,7 @@ export default async function Page() {
   ];
   return (
     <>
-      <section className="hero"><div className="wrap" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><div className="copy"><h1 style={{ maxWidth: "18ch" }}>Grow Your Electronics Business with Electrohub.</h1><p className="lead">Reach engineers, students, makers and companies who search by part number, voltage and package.</p><div className="row">{cta}<Link className="btn plain" href="/contact?topic=selling">Ask a question</Link></div></div></div></section>
+      <section className="hero"><div className="wrap" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><div className="copy"><h1 style={{ maxWidth: "18ch" }}>Grow Your Electronics Business with Ohmnest.</h1><p className="lead">Reach engineers, students, makers and companies who search by part number, voltage and package.</p><div className="row">{cta}<Link className="btn plain" href="/contact?topic=selling">Ask a question</Link></div></div></div></section>
       <div className="wrap page stack" style={{ gap: 44 }}>
         <section className="split"><div><h2>What you get</h2><ul className="list" style={{ marginTop: 12 }}>
           <li><b>A shared technical catalogue.</b> Your offer sits next to documented specifications, so buyers can check fit before they order.</li>

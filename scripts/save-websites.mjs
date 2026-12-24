@@ -17,7 +17,7 @@ export const WEBSITES = [
   { site: "admin", folder: "owner-website", port: 3002, title: "Owner website", about: "For the website owner: orders, payments, products, sellers and the look of the shop.",
     files: ["src/app/to-shop/route.ts", ...walk("src/app/admin"), ...walk("src/app/(login)/admin"), ...walk("src/app/api/documents")] },
   { site: "seller", folder: "seller-website", port: 3003, title: "Seller website", about: "For sellers: products, stock, prices, offers, projects, orders and payouts.",
-    files: ["src/app/to-shop/route.ts", ...walk("src/app/seller/(portal)"), `${APPLY}/layout.tsx`, ...walk(`${APPLY}/verification`), ...walk("src/app/(login)/seller")] },
+    files: ["src/app/to-shop/route.ts", ...walk("src/app/seller/(portal)"), `${APPLY}/layout.tsx`, ...walk(`${APPLY}/verification`), ...walk("src/app/(login)/seller"), ...walk("src/app/api/auth")] },
 ];
 export const addressOf = (w) => `http://${w.site === "shop" ? "" : `${w.site}.`}localhost:${w.port}`;
 

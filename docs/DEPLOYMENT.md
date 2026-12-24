@@ -46,11 +46,11 @@ Set `SMTP_URL` and `MAIL_FROM` from any provider. Then test a password reset.
 ## 6. Google login
 
 1. In [Google Cloud](https://console.cloud.google.com/auth/clients), create a project, fill in the consent screen and create an OAuth client of type **Web application**.
-2. Add the redirect address `https://YOUR-DOMAIN/api/auth/google/callback`. For your own computer add `http://localhost:3000/api/auth/google/callback`.
+2. Add the redirect address `https://YOUR-DOMAIN/api/auth/google/callback`. If the seller site has its own address, also add `https://YOUR-SELLER-DOMAIN/api/auth/google/callback`. For your own computer add `http://localhost:3000/api/auth/google/callback`.
 3. Put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 4. Publish the app on the consent screen, or only the test users you list can log in.
 
-Google login is for customers on the shop. Mention it in your privacy policy.
+Google login is for customers on the shop and for sellers who already applied. Administrators always use a password. Mention it in your privacy policy.
 
 ## 7. Razorpay
 

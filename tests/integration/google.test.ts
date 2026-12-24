@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkPassword, registerUser } from "@/server/auth";
 import { asSystem, closePool, sql } from "@/server/db";
-import { finishGoogle, type GoogleProfile, googleUser, startGoogle } from "@/server/google";
+import { finishGoogle, type GoogleProfile, googleUser, portalOf, startGoogle } from "@/server/google";
 
 const ID = "client-1.apps.googleusercontent.com", PASS = "a-long-password-1";
 let claims: Record<string, unknown> = {}, sent = new URLSearchParams();
@@ -26,6 +26,15 @@ describe("the exchange with Google", () => {
     await expect(finishGoogle(undefined, s.ok)).rejects.toEqual(code("failed")); await expect(finishGoogle(begin().attempt, s.ok)).rejects.toEqual(code("failed"));
     await expect(finishGoogle(s.attempt, { ...s.ok, code: null, error: "access_denied" })).rejects.toEqual(code("cancelled"));
   });
+  it("sends sellers back to the seller site when it has its own address", async () => {
+    Object.assign(process.env, { ADMIN_URL: "http://admin.test", SELLER_URL: "http://seller.test" });
+    try {
+      const s = startGoogle("/seller/products/a.b", "seller"), q = new URL(s.url).searchParams;
+      claims = { iss: "https://accounts.google.com", aud: ID, exp: Date.now() / 1000 + 600, nonce: q.get("nonce"), sub: "1", email: "a@gmail.com", email_verified: true };
+      expect(q.get("redirect_uri")).toBe("http://seller.test/api/auth/google/callback"); expect(portalOf(s.attempt)).toBe("seller");
+      expect((await finishGoogle(s.attempt, { state: q.get("state"), code: "c", error: null })).next).toBe("/seller/products/a.b"); expect(sent.get("redirect_uri")).toBe("http://seller.test/api/auth/google/callback");
+    } finally { delete process.env.ADMIN_URL; delete process.env.SELLER_URL; }
+  });
   it.each([["aud", "someone-else"], ["iss", "https://evil.example"], ["exp", 1], ["nonce", "replayed"]])("refuses a token with a wrong %s", async (k, v) => {
     const s = begin(); claims[k] = v; await expect(finishGoogle(s.attempt, s.ok)).rejects.toEqual(code("failed"));
   });
@@ -44,6 +53,15 @@ describe("accounts", () => {
   it("locks out someone who registered another person's address first", async () => {
     const id = await registerUser({ name: "Squatter", email: "victim@gmail.com", password: PASS, phone: null }); await asSystem((db) => db.run(sql`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('squat', ${id}, now() + interval '1 day')`));
     expect(await googleUser(person("13", "victim@gmail.com"))).toBe(id); expect(await checkPassword("victim@gmail.com", PASS)).toBeNull(); expect(await asSystem((db) => db.maybe(sql`SELECT 1 FROM sessions WHERE token_hash = 'squat'`))).toBeNull();
+  });
+  it("lets only existing sellers in on the seller site, and changes nothing for others", async () => {
+    await expect(googleUser(person("20", "nobody@gmail.com"), "seller")).rejects.toEqual(code("seller")); expect(await asSystem((db) => db.maybe(sql`SELECT 1 FROM users WHERE email = 'nobody@gmail.com'`))).toBeNull();
+    const id = await registerUser({ name: "S", email: "shopkeeper@gmail.com", password: PASS, phone: null });
+    await expect(googleUser(person("21", "shopkeeper@gmail.com"), "seller")).rejects.toEqual(code("seller")); expect(await checkPassword("shopkeeper@gmail.com", PASS)).toBe(id);
+    await asSystem((db) => db.run(sql`UPDATE users SET email_verified_at = now() WHERE id = ${id}`));
+    await asSystem((db) => db.run(sql`INSERT INTO sellers (user_id, slug, business_name, contact_person, email, phone, address, city, state, pin, business_type) VALUES (${id}, 'shopkeeper', 'Shopkeeper', 'S', 'shopkeeper@gmail.com', '9876543210', 'Road 1', 'Mysuru', 'Karnataka', '570001', 'retailer')`));
+    expect(await googleUser(person("21", "shopkeeper@gmail.com"), "seller")).toBe(id); expect(await googleUser(person("21", "shopkeeper@gmail.com"), "seller")).toBe(id); expect(await checkPassword("shopkeeper@gmail.com", PASS)).toBe(id);
+    const buyer = await googleUser(person("22", "buyer@gmail.com")); await expect(googleUser(person("22", "buyer@gmail.com"), "seller")).rejects.toEqual(code("seller")); expect(await googleUser(person("22", "buyer@gmail.com"))).toBe(buyer);
   });
   it("refuses unconfirmed emails, mailboxes Google does not run, disabled accounts and administrators", async () => {
     await expect(googleUser(person("14", "x@gmail.com", { email_verified: false }))).rejects.toEqual(code("unverified"));

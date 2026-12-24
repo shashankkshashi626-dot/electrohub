@@ -19,11 +19,18 @@ export function sslFor(url) {
   return /[?&]sslmode=(require|verify)/.test(url) ? { rejectUnauthorized: process.env.DATABASE_SSL_NO_VERIFY !== "true" } : undefined;
 }
 
+/** The address without sslmode, which sslFor handles. Other settings, such as Neon's channel_binding, stay valid. */
+export function withoutSslMode(url) {
+  const u = new URL(url);
+  u.searchParams.delete("sslmode");
+  return u.toString();
+}
+
 /** Owner connection used by migrations and seeding. Row-level security sees it as the system. */
 export async function ownerClient() {
   const url = process.env.DATABASE_ADMIN_URL || process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set. Copy .env.example to .env, or run: npm run local");
-  const client = new pg.Client({ connectionString: url.replace(/[?&]sslmode=[^&]+/, ""), ssl: sslFor(url) });
+  const client = new pg.Client({ connectionString: withoutSslMode(url), ssl: sslFor(url) });
   await client.connect();
   await client.query("SELECT set_config('app.role', 'system', false)");
   return client;

@@ -74,7 +74,7 @@
  "src/server/cart.ts": "357a041c0021505671f89e1e24b600f4cc90898f7c2b06591e0f98447e92d6e0",
  "src/server/catalogue.ts": "39e223a5202b2af6151000407f9f038aae2ad3be61bdb81723ae831194f33c75",
  "src/server/crypto.ts": "bc90d14bae232e5a0fddd3eeb29796d1e2cab2c3e488527666bd96234fd299e8",
- "src/server/db.ts": "b9daccad30bd0ac91ad98220657c3ba8396b10b6f4294be5ad825b62e2a210e0",
+ "src/server/db.ts": "fae35c73863cd4a3e7a72540552884e22c40cac90d486c512fde2661f85f465e",
  "src/server/env.ts": "af6ad60f8c7070fce2339f3cf7674d61feb81c82f345595efc282018546a468c",
  "src/server/errors.ts": "b0c573656bd2410412153e0d4d848113cdaa6f99028282016d8ea656c773cd86",
  "src/server/mail.ts": "73f88525145b564d49436426edd3d101504e83fd7fce466a4e8e6f3ac484b599",
@@ -154,7 +154,7 @@
  "src/app/not-found.tsx": "1dea608a8b37ffb09cbd8387173628ccc2c8bc364f9f89edb2bd351edf4fa4df",
  "next.config.ts": "c4fec4a03f057c17378cac38766e8464720a20dc695c77da141bf70d6f649ac6",
  "tsconfig.json": "fd8f37803890247a232e13b61d7ad02d3b1754f728142302e2ae03d9773f7e35",
- ".gitignore": "ae6a8c6fd374f42d38a552bf18ffcb4fb6bf693071073a4baaa657c356313b5d",
+ ".gitignore": "92b73788583a62bf98daba3a3f7c878ef2a2e142766aa2c7df402a1c58abe062",
  "package.json": "6174ea7597d0c28e5919d95df940f9a2f9e97c7a13bbbabca8fa6b2d0231c6e0",
  "README.md": "a984b8b4d8745e821ae772dfe64ad77d3b83785e4c9cf581abcea5618a63329e"
 }

@@ -7,6 +7,7 @@
     "local": "node scripts/local.mjs",
     "websites": "node scripts/websites.mjs",
     "websites:save": "node scripts/save-websites.mjs",
+    "online": "node scripts/online.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

@@ -8,9 +8,10 @@ pg.types.setTypeParser(20, Number); // bigint: paise and counts stay well inside
 const holder = globalThis as unknown as { __ehPool?: pg.Pool };
 function pool() {
   if (!holder.__ehPool) {
-    const url = env.databaseUrl;
+    const url = env.databaseUrl, address = new URL(url);
+    address.searchParams.delete("sslmode"); // handled by ssl below
     holder.__ehPool = new pg.Pool({
-      connectionString: url.replace(/[?&]sslmode=[^&]+/, ""),
+      connectionString: address.toString(),
       ssl: /[?&]sslmode=(require|verify)/.test(url) ? { rejectUnauthorized: process.env.DATABASE_SSL_NO_VERIFY !== "true" } : undefined,
       max: Number(process.env.DATABASE_POOL_SIZE ?? 10),
     });

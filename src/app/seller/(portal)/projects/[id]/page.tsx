@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <Area name="description" label="How it works" rows={8} defaultValue={shared?.description} hint="Explain what it does and what the buyer receives. Say if it comes assembled or as a kit." />
                   {!shared?.offer_id && <div className="cols"><Field name="price" label="Price (₹)" inputMode="decimal" defaultValue={shared?.price ? paiseToRupees(shared.price) : undefined} hint="For one complete project." /><Field name="stock" label="How many can you sell?" type="number" min={1} defaultValue={shared?.stock ?? 1} /></div>}
                   <Field name="makerName" label="Name to show" maxLength={60} defaultValue={shared?.maker_name ?? seller.name} hint="Everyone will see this name." />
-                  <FileField name="photo" label={shared ? "Replace the photo" : "Photo of your project"} accept="image/jpeg,image/png,image/webp" required={!shared} hint="JPG, PNG or WebP, up to 6 MB." />
+                  <FileField name="photo" label={shared ? "Replace the photo" : "Photo of your project"} accept="image/jpeg,image/png,image/webp" required={!shared} hint="JPG, PNG or WebP. Large photos are made smaller for you." />
                   <Check name="own" label="This project and photo are mine to sell." />
                   {shared && <p className="hint">This sends your current parts list too. Customers cannot buy it until the changes are approved.</p>}
                   <div><Submit tone="blue">{shared ? "Send changes for approval" : "Send for approval"}</Submit></div></ActionForm></details>

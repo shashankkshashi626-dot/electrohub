@@ -66,7 +66,7 @@ const SIGNATURES = [
 ];
 /** Business documents and invoices. The type is read from the file's own bytes, not its name. */
 export async function savePrivateFile(file: File, allow: ("pdf" | "png" | "jpg")[] = ["pdf", "png", "jpg"]) {
-  if (file.size > 5 * MB) throw new UserError(`${file.name} is larger than 5 MB.`);
+  if (file.size > 4 * MB) throw new UserError(`${file.name} is larger than 4 MB.`);
   const body = Buffer.from(await file.arrayBuffer());
   const type = SIGNATURES.find((s) => s.ok(body));
   if (!type || !allow.includes(type.ext as "pdf")) throw new UserError(`${file.name} must be a ${allow.map((a) => a.toUpperCase()).join(", ")} file.`);

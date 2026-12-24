@@ -23,7 +23,7 @@ Create a **private** bucket in any S3-compatible service and set the `S3_` varia
 
 ## 3. Host
 
-**Vercel:** push the project to GitHub, import it, add the environment variables and deploy. Do not add `DATABASE_ADMIN_URL` to the host. Vercel limits a request to about 4.5 MB, so ask sellers to keep each upload below that, or host the app elsewhere.
+**Vercel:** push the project to GitHub, import it, add the environment variables and deploy. Do not add `DATABASE_ADMIN_URL` to the host. Vercel limits a request to about 4.5 MB, so every form keeps its files below 4 MB in total: large photos are made smaller in the browser, and larger PDFs are refused with a message.
 
 **Your own server:** `npm ci && npm run build && npm start` behind a reverse proxy that provides HTTPS and sets `X-Real-IP`.
 

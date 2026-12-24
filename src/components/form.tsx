@@ -1,6 +1,7 @@
 "use client";
 import { createContext, type ReactNode, useActionState, useContext, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { fitUploads, UPLOAD_LIMIT, uploadSize } from "@/lib/fit-uploads";
 import type { FormState } from "@/server/action";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -9,18 +10,31 @@ const Ctx = createContext<FormState>({});
 /** Shows the action's result, keeps what was typed after an error and moves focus to the first problem. */
 export function ActionForm({ action, children, className = "form", confirm, quiet, resetOnSuccess = false }: { action: Action; children: ReactNode; className?: string; confirm?: string; quiet?: boolean; resetOnSuccess?: boolean }) {
   const [state, dispatch] = useActionState(action, {});
-  const ref = useRef<HTMLFormElement>(null);
+  const ref = useRef<HTMLFormElement>(null), checked = useRef(false);
+  const [upload, setUpload] = useState<{ text: string; bad: boolean } | null>(null);
   useEffect(() => {
     if (state.ok === false) ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [state.at, state.ok]);
   return (
     <Ctx value={state}>
       <form ref={ref} action={dispatch} className={className} noValidate key={resetOnSuccess && state.ok ? state.at : undefined}
-        onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
+        onSubmit={(e) => {
+          if (checked.current) { checked.current = false; return; }
+          if (confirm && !window.confirm(confirm)) { e.preventDefault(); return; }
+          setUpload(null);
+          const form = e.currentTarget, button = (e.nativeEvent as SubmitEvent).submitter;
+          if (uploadSize(form) <= UPLOAD_LIMIT) return;
+          e.preventDefault();
+          setUpload({ text: "Making your photos smaller…", bad: false });
+          void fitUploads(form).then((problem) => {
+            setUpload(problem ? { text: problem, bad: true } : null);
+            if (!problem) { checked.current = true; form.requestSubmit(button); }
+          });
+        }}>
         {children}
-        <p className={state.message && !(quiet && state.ok) ? `form-message ${state.ok ? "good" : "bad"}` : "form-message empty"} role={state.ok === false ? "alert" : "status"}>
+        {upload ? <p className={`form-message ${upload.bad ? "bad" : "good"}`} role={upload.bad ? "alert" : "status"}>{upload.text}</p> : <p className={state.message && !(quiet && state.ok) ? `form-message ${state.ok ? "good" : "bad"}` : "form-message empty"} role={state.ok === false ? "alert" : "status"}>
           {quiet && state.ok ? "" : state.message}
-        </p>
+        </p>}
       </form>
     </Ctx>
   );

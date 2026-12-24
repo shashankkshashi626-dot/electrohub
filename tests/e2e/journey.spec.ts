@@ -48,6 +48,15 @@ test("supplier applies, and a visitor without approval cannot enter the portal",
   await seller.getByLabel("Business type").selectOption("Distributor"); await seller.getByLabel("State").selectOption("Karnataka"); await seller.getByRole("checkbox", { name: "Sensors and Modules" }).check(); await seller.getByLabel("Proof of business").setInputFiles(pdf); await seller.getByRole("checkbox", { name: /These details are correct/ }).check();
   await seller.getByRole("button", { name: "Send application" }).click(); await seller.waitForURL("**/seller/verification"); await expect(seller.getByText("Your application is being reviewed")).toBeVisible();
   await seller.goto("/seller/products"); await expect(seller).toHaveURL(/verification/);
+  // One request must stay below the host's limit: a large PDF is refused in the browser, and a large photo is made smaller.
+  const sent: number[] = []; seller.on("request", (r) => { if (r.method() === "POST") sent.push(Number(r.headers()["content-length"] ?? 0) || (r.postDataBuffer()?.length ?? 0)); });
+  const file = seller.locator('input[type="file"]'), add = seller.getByRole("button", { name: "Add document" });
+  await file.setInputFiles({ ...pdf, buffer: Buffer.concat([pdf.buffer, Buffer.alloc(5 * 1024 * 1024)]) }); await add.click(); await expect(seller.getByText("The limit is 4 MB for one form")).toBeVisible(); expect(sent).toHaveLength(0);
+  const w = 2600, noise = Buffer.from(Uint8Array.from({ length: w * w * 3 }, (_, i) => (i * 7919 + ((i * i) >>> 7)) & 255)), photo = await sharp(noise, { raw: { width: w, height: w, channels: 3 } }).png().toBuffer(); expect(photo.length).toBeGreaterThan(4 * 1024 * 1024);
+  await file.setInputFiles({ name: "certificate.png", mimeType: "image/png", buffer: photo }); await add.click(); await expect(seller.getByRole("link", { name: "certificate.jpg" })).toBeVisible(); expect(Math.max(...sent)).toBeLessThan(4.2 * 1024 * 1024);
+  // A form opened before the website was updated asks for a reload.
+  const old = await seller.context().newPage(); await old.goto("/contact"); await old.route("**/contact", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "next-action": "00".repeat(21) } }) : r.continue()));
+  await old.locator("main form").getByRole("button").last().click(); await expect(old.getByRole("heading", { name: "Please reload this page" })).toBeVisible(); await old.close();
   const res = await seller.goto("/admin"); expect(res!.status()).toBe(404);
 });
 test("administrator reads the document and approves the seller", async () => {

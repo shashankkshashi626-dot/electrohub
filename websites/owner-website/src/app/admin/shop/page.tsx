@@ -26,7 +26,7 @@ export default async function Page() {
 
     <section className="panel stack"><h2>Top banner</h2><ActionForm action={saveBanner}>
       <Field name="title" label="Heading" maxLength={70} defaultValue={s.heroTitle} /><Area name="lead" label="Text" rows={3} defaultValue={s.heroText} />
-      <FileField name="photo" label={s.heroImage ? "Replace your photo" : "Use your own photo"} accept="image/jpeg,image/png,image/webp" required={false} hint="JPG, PNG or WebP, up to 6 MB. A wide photo with its subject on the right works best. Use a photo you own or have permission to use." />
+      <FileField name="photo" label={s.heroImage ? "Replace your photo" : "Use your own photo"} accept="image/jpeg,image/png,image/webp" required={false} hint="JPG, PNG or WebP. Large photos are made smaller for you. A wide photo with its subject on the right works best. Use a photo you own or have permission to use." />
       <div><Submit>Save banner</Submit></div></ActionForm>
       {s.heroImage && <ActionForm action={removeBannerPhoto} className="inline" confirm="Delete your photo and use the original one?"><Submit tone="link">Go back to the original photo</Submit></ActionForm>}</section>
 

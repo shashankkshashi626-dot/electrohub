@@ -1,0 +1,1 @@
+export const BUSINESS_TYPES = ["Distributor", "Manufacturer", "Retailer", "Authorised supplier", "Development board maker", "Semiconductor and IC distributor", "Robotics and automation supplier"] as const;

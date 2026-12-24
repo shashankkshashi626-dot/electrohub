@@ -1,0 +1,16 @@
+import Link from "next/link";
+import { adminDb } from "@/server/admin-db";
+import { sql } from "@/server/db";
+import { recordCash, recordPayout } from "@/actions/admin";
+import { ActionForm, Field, Hidden, Submit } from "@/components/form";
+import { Pill, Table } from "@/components/ui";
+import { dateTime, inr } from "@/lib/format";
+
+export const metadata = { title: "Payments" };
+export default async function Page() {
+  const d = await adminDb(async (db) => ({
+    pays: await db.many<{ id: string; order_id: string; number: string; provider: string; provider_payment_id: string | null; amount_paise: number; status: string; test_mode: boolean; created_at: string; ready: boolean }>(sql`SELECT p.*, o.number, (p.provider = 'cod' AND p.status = 'created' AND NOT EXISTS (SELECT 1 FROM seller_orders s WHERE s.order_id = o.id AND s.status NOT IN ('delivered','cancelled','return_requested','returned')) AND EXISTS (SELECT 1 FROM seller_orders s WHERE s.order_id = o.id AND s.status <> 'cancelled')) AS ready FROM payments p JOIN orders o ON o.id = p.order_id ORDER BY p.created_at DESC LIMIT 300`),
+    due: await db.many<{ id: string; name: string; due: number; n: number; bank: string | null }>(sql`SELECT s.id, s.business_name AS name, sum(o.total_paise - coalesce(o.commission_paise, 0))::bigint AS due, count(*) AS n, (SELECT bank_name || ', ' || ifsc || ', account ending ' || account_last4 FROM seller_payout_accounts a WHERE a.seller_id = s.id) AS bank FROM seller_orders o JOIN sellers s ON s.id = o.seller_id WHERE o.status = 'delivered' AND o.payment_method = 'razorpay' AND o.payout_id IS NULL GROUP BY s.id ORDER BY 3 DESC`) }));
+  return <><h1>Payments</h1><h2>Customer payments</h2><Table caption="Payments" head={["Order", "Method", "Started", "Status", ["Amount", "num"], ""]} empty="No payments yet." rows={d.pays.map((p) => ({ key: p.id, cells: [<Link key="l" href={`/admin/orders/${p.order_id}`}>{p.number}</Link>, <span key="m">{p.provider === "cod" ? "Cash on delivery" : "Razorpay"}{p.provider_payment_id && <p className="small muted">{p.provider_payment_id}</p>}</span>, dateTime(p.created_at), <span key="s"><Pill status={p.status} /> {p.test_mode && <span className="pill">Test</span>}</span>, inr(p.amount_paise), p.ready ? <ActionForm key="c" action={recordCash} className="inline" confirm="Confirm that the seller has received this cash?"><Hidden id={p.id} /><Submit small tone="blue">Record cash received</Submit></ActionForm> : ""] }))} />
+    <h2>Seller payouts due</h2><p className="muted">Pay the seller from your bank first, then record the reference here. This page does not move money.</p>{d.due.length ? <ul className="panel list">{d.due.map((s) => <li key={s.id} className="between"><div><Link href={`/admin/sellers/${s.id}`}>{s.name}</Link><p className="small muted">{s.n} delivered {s.n === 1 ? "order" : "orders"}. {s.bank ?? "No payout account added yet."}</p><b>{inr(s.due)}</b></div>{s.due > 0 && <ActionForm action={recordPayout} className="inline"><Hidden sellerId={s.id} expected={String(s.due)} /><Field name="reference" label="Bank reference" maxLength={120} /><Submit small tone="blue">Record payout</Submit></ActionForm>}</li>)}</ul> : <div className="empty"><p>Nothing is due. Delivered orders that were paid online appear here.</p></div>}</>;
+}

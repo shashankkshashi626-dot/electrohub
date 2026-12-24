@@ -1,0 +1,2 @@
+-- Projects are made by sellers, so the About page no longer offers customers a parts list tool.
+UPDATE content_pages SET body = replace(body, 'Compare up to four parts side by side, check whether two parts can be connected, and keep a bill of materials for each project.', 'Compare up to four parts side by side, check whether two parts can be connected, and buy all the parts for a project shared by a seller.') WHERE slug = 'about';

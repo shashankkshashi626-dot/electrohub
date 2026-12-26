@@ -47,7 +47,7 @@
 [data-theme="system"] { color-scheme: light dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--head, 0px) + 16px); }
 body { margin: 0; font: 400 16px/1.5 var(--font); color: var(--ink); background: var(--bg); font-variant-numeric: tabular-nums; min-height: 100dvh; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
@@ -96,6 +96,17 @@ button { cursor: pointer; }
 .linkish { background: none; border: 0; padding: 4px 0; min-height: 28px; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 /* Header */
+/* The top bar stays in view while the page scrolls. --head is its height, so links to a section and the order summary stop below it.
+   On very short screens, such as a phone on its side, it scrolls away because it would cover half the page. */
+@media (min-height: 481px) {
+  html:has(.site-head) { --head: 161px; }
+  .site-head { position: sticky; top: 0; z-index: 30; }
+  .site-head .pop { max-height: calc(100dvh - var(--head) - 12px); overflow-y: auto; }
+}
+@media (min-height: 481px) and (max-width: 1240px) { html:has(.site-head) { --head: 221px; } }
+/* Phones and tablets have less room, so the thin strip at the very top slides away and the rest stays. */
+@media (min-height: 481px) and (max-width: 960px) { html:has(.site-head) { --head: 186px; } .site-head { top: -35px; } }
+@media (min-height: 481px) and (max-width: 680px) { html:has(.site-head) { --head: 170px; } }
 .announce { background: var(--bg-2); color: var(--ink-2); border-bottom: 1px solid var(--line); font-size: .84rem; }
 .announce .wrap { display: flex; justify-content: space-between; gap: 6px 20px; padding-block: 5px; }
 .announce nav { display: flex; gap: 18px; white-space: nowrap; }
@@ -402,7 +413,7 @@ textarea { line-height: 1.5; resize: vertical; }
 
 /* Cart and checkout */
 .checkout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
-.summary { position: sticky; top: 16px; }
+.summary { position: sticky; top: calc(var(--head, 0px) + 16px); }
 .totals { display: grid; gap: 8px; }
 .totals div { display: flex; justify-content: space-between; gap: 16px; }
 .totals .grand { border-top: 1px solid var(--line); padding-top: 12px; font-size: 1.2rem; font-weight: 700; }

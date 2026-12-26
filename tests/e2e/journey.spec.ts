@@ -184,6 +184,15 @@ test("suspending a seller closes the portal and hides offers", async () => {
 const WIDTHS = [1920, 1440, 1366, 1024, 768, 390, 360];
 const PUBLIC = ["/", "/products", "/products/bosch-bme280", "/search?q=sensor", "/categories", "/compare", "/tools", "/tools/compatibility?a=arduino-uno-r3&b=bosch-bme280", "/tools/pc-builder?cpu=amd-ryzen-5-7600&board=asus-prime-b650em-a-wifi", "/resources", "/become-a-supplier", "/contact", "/about", "/privacy", "/best-sellers", "/new-arrivals", "/projects", "/sellers/deccan-components"];
 const check = async (p: Page, paths: string[]) => { for (const path of paths) { const res = await p.goto(path); expect(res!.status(), path).toBe(200); for (const width of WIDTHS) { await p.setViewportSize({ width, height: 900 }); expect.soft(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0); } } await p.setViewportSize({ width: 1366, height: 900 }); };
+test("the top bar stays in view while the page scrolls, and its menu fits the screen", async ({ page }) => {
+  for (const [width, height, top] of [[1366, 650, 0], [390, 844, -35]]) {
+    await page.setViewportSize({ width, height }); await page.goto("/"); await page.evaluate(() => scrollTo(0, 900));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    expect(Math.round((await page.locator(".site-head").boundingBox())!.y)).toBe(top);
+    await page.getByText("Shop by Categories").click(); const menu = (await page.locator(".subnav .pop").boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual(height);
+  }
+});
 test("no page overflows sideways at any supported width", async () => {
   test.setTimeout(240_000);
   await check(buyer, [...PUBLIC, "/account", "/account/orders", "/account/wishlist", "/account/addresses", "/account/profile", "/account/settings", "/account/notifications", "/cart"]);

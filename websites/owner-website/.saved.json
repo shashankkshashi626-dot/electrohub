@@ -32,7 +32,7 @@
  "src/app/api/health/route.ts": "175ec3c6b2118c7054055013c5008302d0242b309a58a1ac41624d5026982591",
  "src/app/api/invoices/[id]/route.ts": "d240bb1f2f4031c533a26cc3c242f0ad2813c11d178c932616754c2e54642314",
  "src/app/error.tsx": "ed7fc20ccc28028ff42af7270e1e7e5d4316615443f2b2e0c7d34435f351a47f",
- "src/app/globals.css": "ad56536849275505f24b7469621b5e4d7faaeb527e1b3a36bd8f15c9ac599ed3",
+ "src/app/globals.css": "23c0d834000ebd225c3f9cae1d3d1f7e6bf0f31072d2fdc10e27e536eef68103",
  "src/app/icon.svg": "c0336ee3db1ef3c1a0a024caf416d457be9bf838f865e41acbeaf2edfc398f92",
  "src/app/layout.tsx": "d4b66d0c9398a3ef5b1793e2aa1ddb6b34376a73ef8f05bb7947bb9419714666",
  "src/app/media/[...key]/route.ts": "4fc1976dc23968c63c6a8baa5d515f842cfb17b812483b1342fdce873b9ea4e2",

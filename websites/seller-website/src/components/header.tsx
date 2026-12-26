@@ -20,8 +20,8 @@ export async function Header() {
     places: session ? await db.many<{ id: string; label: string; line1: string; city: string; pin: string }>(sql`SELECT id, label, line1, city, pin FROM addresses WHERE user_id = ${session.user.id} ORDER BY is_default DESC, created_at`) : [],
   }));
   const to = places[0], links = MENU.filter(([href]) => !settings.hiddenLinks.includes(href));
-  return (
-    <header>
+  return (<>
+    <header className="site-head">
       <a className="skip" href="#main">Skip to main content</a>
       <div className="announce"><div className="wrap">
         <p>{settings.announcement}</p>
@@ -65,7 +65,7 @@ export async function Header() {
         </Menu>
         <nav className="links" aria-label="Main">{links.map(([href, label]) => <NavLink key={href} href={href} exact={href === "/"}>{label}</NavLink>)}</nav>
       </div></div>
-      {!settings.ordersOpen && <div className="paused" role="status"><p className="wrap">{settings.closedMessage}</p></div>}
     </header>
-  );
+    {!settings.ordersOpen && <div className="paused" role="status"><p className="wrap">{settings.closedMessage}</p></div>}
+  </>);
 }
